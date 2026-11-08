@@ -1,4 +1,4 @@
-#  Image Clissification Inference Service
+#  Image Classification Inference Service
 
 A high-performance PyTorch image classification service with gRPC API, Docker containerization, and Redpanda streaming pipeline. 
 
