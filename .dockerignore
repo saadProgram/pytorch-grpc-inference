@@ -1,0 +1,28 @@
+# Version control
+.git/
+.gitignore
+
+# Docs
+README.md
+
+# Logs (mounted at runtime)
+logs/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# IDE
+.vscode/
+.idea/
+
+# Streaming simulator is not needed inside the inference container
+streaming_simulator/
+
+# Large test assets
+streaming_simulator/video/
+
+# OS
+.DS_Store
+Thumbs.db

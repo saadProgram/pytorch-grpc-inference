@@ -7,7 +7,7 @@ A high-performance PyTorch image classification service with gRPC API, Docker co
 - **PyTorch ResNet34** image classification model
 - **gRPC API** for fast inference requests
 - **Docker containerization** with multi-stage builds
-- **GPU/CPU auto-detection** with fallback support
+- **CPU inference** with optional GPU support (requires CUDA base image and CUDA PyTorch wheels)
 - **TorchScript optimization** for faster inference
 - **Redpanda streaming** for real-time video processing
 - **Performance monitoring** with latency and throughput metrics
@@ -45,7 +45,7 @@ docker run -p 9092:9092 redpandadata/redpanda:latest redpanda start --smp 1
 
 **Terminal 2 - Start ML Server:**
 ```bash
-docker run --gpus all -p 50052:50052 ml-inference-server
+docker run -p 50052:50052 ml-inference-server
 ```
 
 ### 3. Test the Service
@@ -87,8 +87,7 @@ python streaming_simulator/producer.py path/to/video.mp4
 The system tracks and logs:
 - **Inference latency** per frame (milliseconds)
 - **Throughput** (frames per second)
-- **Success rate** for requests
-- **GPU/CPU utilization**
+- **Success rate** for requests (load test only)
 
 
 
@@ -123,7 +122,7 @@ python load_test.py Images/cat.jpg --requests 200 --concurrency 50
 - **Retries**: 3
 
 ### GPU Support
-The Docker image includes CUDA-enabled PyTorch. Run with `--gpus all` to enable GPU acceleration.
+The default image uses CPU-only PyTorch (`python:3.12.8-slim` base). To enable GPU acceleration, switch the final stage base image to `nvidia/cuda:12.1.0-runtime-ubuntu22.04` and install CUDA PyTorch wheels (`torch+cu121`) in `requirements.txt`, then run with `--gpus all`.
 
 ## Logging
 
@@ -137,7 +136,7 @@ The Docker image includes CUDA-enabled PyTorch. Run with `--gpus all` to enable 
 **Option 1: Mount logs directory to host**
 ```bash
 # Run container with volume mount
-docker run --gpus all -p 50052:50052 -v "$(pwd)/logs:/app/logs" ml-inference-server
+docker run -p 50052:50052 -v "$(pwd)/logs:/app/logs" ml-inference-server
 
 # View logs on host (in new terminal)
 tail -f logs/inference.log
@@ -188,7 +187,7 @@ message InferenceRequest {
 **Response**:
 ```protobuf
 message InferenceReply {
-    repeated int32 pred = 1;
+    repeated uint32 pred = 1;
 }
 ```
 
@@ -231,7 +230,7 @@ docker stop <container_id>
 
 ### Performance Optimization
 
-1. **Use GPU**: Run with `--gpus all` for 10x speedup
+1. **GPU**: Switch to a CUDA base image and CUDA PyTorch wheels, then run with `--gpus all`
 2. **TorchScript**: Already enabled for faster inference
 3. **Batch processing**: Send multiple images in single request
 4. **Concurrent consumers**: Run multiple consumer instances

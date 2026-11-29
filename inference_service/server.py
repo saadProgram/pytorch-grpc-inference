@@ -1,57 +1,79 @@
 import asyncio
+import signal
+import sys
+import os
 from time import perf_counter
 
+# Ensure inference_service/ is on the path whether run from repo root or inside container
+sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
+
 import grpc
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 from io import BytesIO
 from inference import inference
 import logging
-import os
 from inference_pb2_grpc import InferenceServer, add_InferenceServerServicer_to_server
 from inference_pb2 import InferenceRequest, InferenceReply
 
-# Create logs directory
-os.makedirs('logs', exist_ok=True)
+# Write logs relative to repo root (one level up from inference_service/)
+_repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.makedirs(os.path.join(_repo_root, 'logs'), exist_ok=True)
+_log_file = os.path.join(_repo_root, 'logs', 'inference.log')
 
-# Configure logging to both file and console
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler('logs/inference.log'),
-        logging.StreamHandler()
+        logging.FileHandler(_log_file, encoding='utf-8'),
+        logging.StreamHandler(sys.stdout),
     ]
 )
 
 
 class InferenceService(InferenceServer):
     def open_image(self, image: bytes) -> Image.Image:
-        image = Image.open(BytesIO(image))
-        return image
+        return Image.open(BytesIO(image))
 
     async def inference(self, request: InferenceRequest, context) -> InferenceReply:
-        logging.info(f"[🦾] Received request")
+        logging.info("[*] Received request")
         start = perf_counter()
-        images = list(map(self.open_image, request.image))
-        preds = inference(images)
-        logging.info(f"[✅] Done in {(perf_counter() - start) * 1000:.2f}ms")
+        try:
+            images = list(map(self.open_image, request.image))
+            preds = inference(images)
+        except (UnidentifiedImageError, OSError) as e:
+            logging.error("Invalid image data: %s", e)
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, f"Invalid image: {e}")
+        except Exception as e:
+            logging.exception("Inference failed")
+            await context.abort(grpc.StatusCode.INTERNAL, f"Inference error: {e}")
+        logging.info("[OK] Done in %.2fms", (perf_counter() - start) * 1000)
         return InferenceReply(pred=preds)
 
 
 async def serve():
-    # Log device info at server startup
     import torch
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    logging.info(f"Using device: {device}")
-    
+    logging.info("Using device: %s", device)
+
     server = grpc.aio.server()
     add_InferenceServerServicer_to_server(InferenceService(), server)
-    # using ip v6
-    adddress = "[::]:50052"
-    server.add_insecure_port(adddress)
-    logging.info(f"[📡] Starting server on {adddress}")
+    address = "[::]:50052"
+    server.add_insecure_port(address)
+    logging.info("[*] Starting server on %s", address)
     await server.start()
-    await server.wait_for_termination()
+
+    # add_signal_handler is POSIX-only; falls back to KeyboardInterrupt on Windows
+    try:
+        loop = asyncio.get_event_loop()
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            loop.add_signal_handler(sig, lambda: asyncio.ensure_future(server.stop(5)))
+        await server.wait_for_termination()
+    except NotImplementedError:
+        try:
+            await server.wait_for_termination()
+        except KeyboardInterrupt:
+            logging.info("Shutting down...")
+            await server.stop(5)
 
 
 if __name__ == "__main__":

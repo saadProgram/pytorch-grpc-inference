@@ -1,7 +1,8 @@
 torch
 torchvision
-grpcio
-grpcio-tools
+grpcio>=1.85.4
+grpcio-tools>=1.85.4
+protobuf>=7.35.1
 pillow
 opencv-python-headless
 kafka-python
