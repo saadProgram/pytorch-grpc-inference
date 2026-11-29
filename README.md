@@ -71,7 +71,7 @@ docker build -t ml-inference-server .
 # CPU (default)
 docker run -p 50052:50052 ml-inference-server
 
-# GPU (requires CUDA base image + CUDA PyTorch wheels; see GPU Support below)
+# GPU (requires CUDA base image + CUDA PyTorch wheels; PLEASE SEE GPU Support below)
 docker run --gpus all -p 50052:50052 ml-inference-server
 ```
 
