@@ -322,9 +322,3 @@ python -m grpc_tools.protoc --python_out=. --grpc_python_out=. inference.proto
 
 Thanks to:
 https://medium.com/@chaisarfati/transform-your-microservice-architecture-with-grpc-b76c88f2b5a9
-
-```
-
-Paste this into `README.md`, push your commit to `origin main`, and you can keep Docker off while focusing on DSA, SQL, and referral outreach.
-
-```
