@@ -9,7 +9,7 @@ A PyTorch image classification service with a gRPC API, Docker containerization,
 - **Docker containerization** with multi-stage builds
 - **CPU inference** by default, with optional GPU support (requires a CUDA base image and CUDA PyTorch wheels)
 - **TorchScript optimization** for faster inference
-- **Redpanda streaming** for real-time video processing
+- **Redpanda streaming simulator** that reads a local video file and publishes frames for gRPC inference
 - **Performance monitoring** with latency and throughput metrics
 - **File logging** with timestamps
 - **Load testing** capabilities
@@ -113,9 +113,10 @@ python streaming_simulator/consumer.py
 
 ### 3. Start Producer (Client-side)
 
-```bash
-python streaming_simulator/producer.py path/to/video.mp4
+Run with the included sample video (`streaming_simulator/video/cat.mp4`) or pass your own local video file path:
 
+```bash
+python streaming_simulator/producer.py streaming_simulator/video/cat.mp4
 ```
 
 ## Performance Metrics
