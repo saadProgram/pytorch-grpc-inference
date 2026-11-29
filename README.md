@@ -197,7 +197,7 @@ message InferenceReply {
 
 ### Core Requirements
 - Python 3.12+
-- PyTorch (with CUDA support)
+- PyTorch (CPU default; optional CUDA wheels)
 - gRPC
 - OpenCV
 - Pillow
