@@ -17,7 +17,7 @@ A PyTorch image classification service with a gRPC API, Docker containerization,
 ## Project Structure
 
 ```text
-ml-system-engineer-pytorch-docker/
+pytorch-grpc-inference/
 ├── inference_service/
 ├── streaming_simulator/
 ├── Images/
@@ -57,30 +57,25 @@ python load_test.py Images/cat.jpg --requests 100 --concurrency 20
 
 ```
 
+
 ### Option B: Run With Docker
 
 **1. Build Docker Image:**
-
 ```bash
 docker build -t ml-inference-server .
-
 ```
 
-**2. Start ML Server:**
+**2. Start ML Server (CPU default, or GPU if built with CUDA):**
 
 ```bash
+# CPU (default)
 docker run -p 50052:50052 ml-inference-server
 
+# GPU (requires CUDA base image + CUDA PyTorch wheels; see GPU Support below)
+docker run --gpus all -p 50052:50052 ml-inference-server
 ```
 
-*(Optional) Start Redpanda in a separate terminal if you also want to run the streaming pipeline:*
-
-```bash
-docker run -p 9092:9092 redpandadata/redpanda:latest redpanda start --smp 1
-
-```
-
-**3. Test the Service:**
+**3. Test Image Inference:**
 
 ```bash
 python client.py Images/cat.jpg
@@ -88,11 +83,20 @@ python load_test.py Images/cat.jpg --requests 100 --concurrency 20
 
 ```
 
-## Streaming Pipeline
+## Streaming Pipeline (Optional Video File Simulation)
 
-Requires the gRPC inference server running on `localhost:50052` and a Redpanda broker on `localhost:9092`.
+This pipeline reads frames from a video file (`streaming_simulator/video/cat.mp4`), publishes them to Redpanda, and classifies each frame through the gRPC inference server on `localhost:50052`.
 
-### 1. Create Redpanda Topic
+**Prerequisites:** Keep the gRPC inference server running (`python inference_service/server.py` or the `ml-inference-server` container on port `50052`).
+
+### 1. Start Redpanda Broker (Docker)
+
+```bash
+docker run -p 9092:9092 redpandadata/redpanda:latest redpanda start --smp 1
+
+```
+
+### 2. Install Streaming Dependencies & Create Topic
 
 ```bash
 pip install -r streaming_simulator/requirements.txt
@@ -100,7 +104,7 @@ python streaming_simulator/create_topic.py
 
 ```
 
-### 2. Start Consumer (Server-side)
+### 3. Start Consumer (Reads Frames & Calls gRPC Server)
 
 ```bash
 # Run for 60 seconds
@@ -111,13 +115,15 @@ python streaming_simulator/consumer.py
 
 ```
 
-### 3. Start Producer (Client-side)
+### 4. Start Producer (Streams Video Frames into Redpanda)
 
-Run with the included sample video (`streaming_simulator/video/cat.mp4`) or pass your own local video file path:
+Run with the bundled sample video (`streaming_simulator/video/cat.mp4`) or pass your own local video file path:
 
 ```bash
 python streaming_simulator/producer.py streaming_simulator/video/cat.mp4
+
 ```
+
 
 ## Performance Metrics
 
