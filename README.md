@@ -1,13 +1,13 @@
-#  Image Classification Inference Service
+# Image Classification Inference Service
 
-A high-performance PyTorch image classification service with gRPC API, Docker containerization, and Redpanda streaming pipeline. 
+A PyTorch image classification service with a gRPC API, Docker containerization, and an optional Redpanda streaming pipeline.
 
 ## Features
 
 - **PyTorch ResNet34** image classification model
 - **gRPC API** for fast inference requests
 - **Docker containerization** with multi-stage builds
-- **CPU inference** with optional GPU support (requires CUDA base image and CUDA PyTorch wheels)
+- **CPU inference** by default, with optional GPU support (requires a CUDA base image and CUDA PyTorch wheels)
 - **TorchScript optimization** for faster inference
 - **Redpanda streaming** for real-time video processing
 - **Performance monitoring** with latency and throughput metrics
@@ -16,7 +16,7 @@ A high-performance PyTorch image classification service with gRPC API, Docker co
 
 ## Project Structure
 
-```
+```text
 ml-system-engineer-pytorch-docker/
 ├── inference_service/
 ├── streaming_simulator/
@@ -26,74 +26,110 @@ ml-system-engineer-pytorch-docker/
 ├── Dockerfile
 ├── requirements.txt
 └── README.md
+
 ```
 
 ## Quick Start
 
-### 1. Build Docker Image
+Choose either **Local (Without Docker)** for fast local runs or **Docker** if you want containerized execution.
+
+### Option A: Run Locally (Without Docker — Recommended for Fast Local Testing)
+
+**1. Install core dependencies:**
+
+```bash
+pip install -r requirements.txt
+
+```
+
+**2. Start the gRPC inference server (Terminal 1):**
+
+```bash
+python inference_service/server.py
+
+```
+
+**3. Run client and load tests (Terminal 2):**
+
+```bash
+python client.py Images/cat.jpg
+python load_test.py Images/cat.jpg --requests 100 --concurrency 20
+
+```
+
+### Option B: Run With Docker
+
+**1. Build Docker Image:**
 
 ```bash
 docker build -t ml-inference-server .
+
 ```
 
-### 2. Start Services
+**2. Start ML Server:**
 
-**Terminal 1 - Start Redpanda:**
-```bash
-docker run -p 9092:9092 redpandadata/redpanda:latest redpanda start --smp 1
-```
-
-**Terminal 2 - Start ML Server:**
 ```bash
 docker run -p 50052:50052 ml-inference-server
+
 ```
 
-### 3. Test the Service
+*(Optional) Start Redpanda in a separate terminal if you also want to run the streaming pipeline:*
 
-**Simple test:**
+```bash
+docker run -p 9092:9092 redpandadata/redpanda:latest redpanda start --smp 1
+
+```
+
+**3. Test the Service:**
+
 ```bash
 python client.py Images/cat.jpg
-```
-
-**Load test:**
-```bash
 python load_test.py Images/cat.jpg --requests 100 --concurrency 20
+
 ```
 
 ## Streaming Pipeline
 
+Requires the gRPC inference server running on `localhost:50052` and a Redpanda broker on `localhost:9092`.
+
 ### 1. Create Redpanda Topic
+
 ```bash
 pip install -r streaming_simulator/requirements.txt
 python streaming_simulator/create_topic.py
+
 ```
 
 ### 2. Start Consumer (Server-side)
+
 ```bash
 # Run for 60 seconds
 python streaming_simulator/consumer.py --duration 60
 
 # Run endlessly
 python streaming_simulator/consumer.py
+
 ```
 
 ### 3. Start Producer (Client-side)
+
 ```bash
 python streaming_simulator/producer.py path/to/video.mp4
+
 ```
 
 ## Performance Metrics
 
 The system tracks and logs:
-- **Inference latency** per frame (milliseconds)
-- **Throughput** (frames per second)
-- **Success rate** for requests (load test only)
 
-
+* **Inference latency** per frame / request (milliseconds)
+* **Throughput** (frames per second or requests per second)
+* **Success rate** for requests (load test only)
 
 ## Configuration
 
 ### Consumer Duration Options
+
 ```bash
 # Default: endless
 python streaming_simulator/consumer.py
@@ -101,48 +137,61 @@ python streaming_simulator/consumer.py
 # 30 seconds
 python streaming_simulator/consumer.py --duration 30
 
-# 120 seconds  
+# 120 seconds
 python streaming_simulator/consumer.py --duration 120
+
 ```
 
 ### Load Test Options
+
 ```bash
 # Default: 50 requests, 10 concurrent
 python load_test.py Images/cat.jpg
 
 # Custom load
 python load_test.py Images/cat.jpg --requests 200 --concurrency 50
+
 ```
 
 ## Docker Configuration
 
 ### Health Check
-- **Interval**: 60 seconds
-- **Timeout**: 10 seconds
-- **Retries**: 3
+
+* **Interval**: 60 seconds
+* **Timeout**: 10 seconds
+* **Retries**: 3
 
 ### GPU Support
+
 The default image uses CPU-only PyTorch (`python:3.12.8-slim` base). To enable GPU acceleration, switch the final stage base image to `nvidia/cuda:12.1.0-runtime-ubuntu22.04` and install CUDA PyTorch wheels (`torch+cu121`) in `requirements.txt`, then run with `--gpus all`.
 
 ## Logging
 
 ### Server Logs
-- **File**: `logs/inference.log` (inside container)
-- **Console**: Real-time output
-- **Format**: `YYYY-MM-DD HH:MM:SS,mmm - LEVEL - MESSAGE`
+
+* **File**: `logs/inference.log` (in the project root locally, or `/app/logs/inference.log` inside the container)
+* **Console**: Real-time output
+* **Format**: `YYYY-MM-DD HH:MM:SS,mmm - LEVEL - MESSAGE`
 
 ### Accessing Log Files
 
-**Option 1: Mount logs directory to host**
+**Local runs (without Docker):**
+
+* Read `logs/inference.log` directly in the repository root or watch console output in Terminal 1.
+
+**Option 1: Mount logs directory to host (Docker)**
+
 ```bash
 # Run container with volume mount
 docker run -p 50052:50052 -v "$(pwd)/logs:/app/logs" ml-inference-server
 
 # View logs on host (in new terminal)
 tail -f logs/inference.log
+
 ```
 
-**Option 2: Access logs inside container**
+**Option 2: Access logs inside container (Docker)**
+
 ```bash
 # Get container ID
 docker ps
@@ -152,22 +201,28 @@ docker exec -it <container_id> bash
 
 # View logs inside container
 tail -f logs/inference.log
+
 ```
 
-**Option 3: Copy logs from container**
+**Option 3: Copy logs from container (Docker)**
+
 ```bash
 # Copy log file to host
 docker cp <container_id>:/app/logs/inference.log ./inference.log
+
 ```
 
 **Option 4: Use Docker logs (console output only)**
+
 ```bash
 docker logs -f <container_id>
+
 ```
 
 ### Consumer Logs
-- **Console**: Performance metrics with timestamps
-- **Metrics**: Frame count, FPS, latency, predictions
+
+* **Console**: Performance metrics with timestamps
+* **Metrics**: Frame count, FPS, latency, predictions
 
 ## API Reference
 
@@ -178,55 +233,67 @@ docker logs -f <container_id>
 **Method**: `inference`
 
 **Request**:
+
 ```protobuf
 message InferenceRequest {
     repeated bytes image = 1;
 }
+
 ```
 
 **Response**:
+
 ```protobuf
 message InferenceReply {
     repeated uint32 pred = 1;
 }
+
 ```
-
-
 
 ## Dependencies
 
 ### Core Requirements
-- Python 3.12+
-- PyTorch (CPU default; optional CUDA wheels)
-- gRPC
-- OpenCV
-- Pillow
+
+* Python 3.12+
+* PyTorch (CPU default; optional CUDA wheels)
+* gRPC
+* OpenCV
+* Pillow
 
 ### Streaming Requirements
-- kafka-python
-- Redpanda (Docker)
+
+* kafka-python
+* Redpanda (Docker)
 
 ## Troubleshooting
 
 ### Common Issues
 
-**1. Port already in use**
+**1. Port already in use (`50052`)**
+
+* If running locally, stop any existing `python inference_service/server.py` process on port `50052`.
+* If running with Docker:
+
 ```bash
 docker ps
 docker stop <container_id>
+
 ```
 
 **2. GPU not detected**
-- Ensure NVIDIA Docker runtime is installed
-- Run with `--gpus all` flag
+
+* Ensure NVIDIA Docker runtime is installed (or a CUDA-enabled PyTorch setup on a supported GPU).
+* Run with `--gpus all` flag when using a CUDA-enabled Docker image.
 
 **3. Redpanda connection failed**
-- Check if Redpanda is running on port 9092
-- Verify topic exists: `python streaming_simulator/create_topic.py`
+
+* Check if Redpanda is running on `localhost:9092` (or skip the streaming pipeline if you only want core gRPC inference).
+* Verify topic exists: `python streaming_simulator/create_topic.py`
 
 **4. Consumer not processing frames**
-- Check if producer sent frames first
-- Verify consumer offset: change `auto_offset_reset='earliest'`
+
+* Check if producer sent frames first.
+* Verify consumer offset: change `auto_offset_reset='earliest'`.
 
 ### Performance Optimization
 
@@ -238,16 +305,26 @@ docker stop <container_id>
 ## Development
 
 ### Generate gRPC Code
+
 ```bash
 cd inference_service
 python -m grpc_tools.protoc --python_out=. --grpc_python_out=. inference.proto
+
 ```
 
 ### Add New Models
+
 1. Update `inference.py` with new model
-2. Rebuild Docker image
+2. Rebuild Docker image (if using Docker)
 3. Test with `load_test.py`
 
 ### Credits:
+
 Thanks to:
 https://medium.com/@chaisarfati/transform-your-microservice-architecture-with-grpc-b76c88f2b5a9
+
+```
+
+Paste this into `README.md`, push your commit to `origin main`, and you can keep Docker off while focusing on DSA, SQL, and referral outreach.
+
+```
