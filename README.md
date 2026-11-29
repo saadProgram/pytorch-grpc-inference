@@ -1,4 +1,4 @@
-# Image Classification Inference Service
+# Image Classification Inference Service with Optional Streaming Pipeline for Video Feeds
 
 A PyTorch image classification service with a gRPC API, Docker containerization, and an optional Redpanda streaming pipeline.
 
