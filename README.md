@@ -5,7 +5,7 @@
 ![gRPC](https://img.shields.io/badge/gRPC-Port%2050052-244C5A?logo=grpc&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Multi--Stage-2496ED?logo=docker&logoColor=white)
 ![Redpanda](https://img.shields.io/badge/Redpanda-Kafka%20API-E24329?logo=apachekafka&logoColor=white)
-[![Release v1.0.0](https://img.shields.io/badge/Release-v1.0.0-brightgreen)](https://github.com/saadProgram/ml-system-engineer-pytorch-docker/releases/tag/v1.0.0)
+[![Release v1.1.0](https://img.shields.io/badge/Release-v1.1.0-brightgreen)](https://github.com/saadProgram/pytorch-grpc-inference/releases/tag/v1.1.0)
 
 A PyTorch image classification service with a gRPC API, Docker containerization, and an optional Redpanda streaming pipeline.
 
@@ -16,6 +16,7 @@ A PyTorch image classification service with a gRPC API, Docker containerization,
 - **Docker containerization** with multi-stage builds
 - **CPU inference** by default, with optional GPU support (requires a CUDA base image and CUDA PyTorch wheels)
 - **TorchScript optimization** for faster inference
+- **Pluggable inference backends** via `INFERENCE_BACKEND` (`torchscript` default, with `compile` and `onnx` hooks)
 - **Redpanda streaming simulator** that reads a local video file and publishes frames for gRPC inference
 - **Performance monitoring** with latency and throughput metrics
 - **File logging** with timestamps
@@ -364,13 +365,13 @@ python -m grpc_tools.protoc --python_out=. --grpc_python_out=. inference.proto
 
 ## Roadmap (v2)
 
-Planned ML systems upgrades building on the `v1.0.0` baseline:
+Planned ML systems upgrades building on the `v1.1.0` pluggable backend architecture:
 
-- **ONNX Runtime backend (`onnxruntime`):** Export ResNet34 to ONNX for lower CPU latency and a slimmer CPU-only Docker image without heavy `torch` wheels.
-- **`torch.compile()` support:** Add an optional backend toggle alongside TorchScript for GPU/CUDA deployments.
+- **Full ONNX Runtime export & slim CPU image:** Export ResNet34 to `.onnx` and ship a lightweight CPU-only Docker image without heavy `torch` wheels.
+- **`torch.compile()` GPU benchmarking:** Benchmark and tune `INFERENCE_BACKEND=compile` with CUDA wheels for GPU deployments.
 - **Dynamic request batching:** Micro-batch concurrent single-frame gRPC requests on the server before running model forward passes.
 
-### Credits:
+## Credits
 
 Thanks to:
 https://medium.com/@chaisarfati/transform-your-microservice-architecture-with-grpc-b76c88f2b5a9
