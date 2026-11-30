@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
 import grpc
 from PIL import Image, UnidentifiedImageError
 from io import BytesIO
-from inference import inference
+from inference import InferenceBackend, create_runner
 import logging
 from inference_pb2_grpc import InferenceServer, add_InferenceServerServicer_to_server
 from inference_pb2 import InferenceRequest, InferenceReply
@@ -31,6 +31,9 @@ logging.basicConfig(
 
 
 class InferenceService(InferenceServer):
+    def __init__(self, runner: InferenceBackend) -> None:
+        self._runner = runner
+
     def open_image(self, image: bytes) -> Image.Image:
         return Image.open(BytesIO(image))
 
@@ -39,7 +42,7 @@ class InferenceService(InferenceServer):
         start = perf_counter()
         try:
             images = list(map(self.open_image, request.image))
-            preds = inference(images)
+            preds = self._runner.predict(images)
         except (UnidentifiedImageError, OSError) as e:
             logging.error("Invalid image data: %s", e)
             await context.abort(grpc.StatusCode.INVALID_ARGUMENT, f"Invalid image: {e}")
@@ -51,12 +54,12 @@ class InferenceService(InferenceServer):
 
 
 async def serve():
-    import torch
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    logging.info("Using device: %s", device)
+    runner = create_runner()
+    logging.info("Using device: %s", runner.device)
+    logging.info("Using backend: %s", runner.name)
 
     server = grpc.aio.server()
-    add_InferenceServerServicer_to_server(InferenceService(), server)
+    add_InferenceServerServicer_to_server(InferenceService(runner), server)
     address = "[::]:50052"
     server.add_insecure_port(address)
     logging.info("[*] Starting server on %s", address)

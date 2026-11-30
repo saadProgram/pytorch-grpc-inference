@@ -1,5 +1,12 @@
 # Image Classification Inference Service with Optional Streaming Pipeline for Video Feeds
 
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-ResNet34-EE4C2C?logo=pytorch&logoColor=white)
+![gRPC](https://img.shields.io/badge/gRPC-Port%2050052-244C5A?logo=grpc&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Multi--Stage-2496ED?logo=docker&logoColor=white)
+![Redpanda](https://img.shields.io/badge/Redpanda-Kafka%20API-E24329?logo=apachekafka&logoColor=white)
+[![Release v1.0.0](https://img.shields.io/badge/Release-v1.0.0-brightgreen)](https://github.com/saadProgram/ml-system-engineer-pytorch-docker/releases/tag/v1.0.0)
+
 A PyTorch image classification service with a gRPC API, Docker containerization, and an optional Redpanda streaming pipeline.
 
 ## Features
@@ -13,6 +20,36 @@ A PyTorch image classification service with a gRPC API, Docker containerization,
 - **Performance monitoring** with latency and throughput metrics
 - **File logging** with timestamps
 - **Load testing** capabilities
+
+
+## Architecture
+
+The service supports both direct synchronous gRPC requests (`client.py` / `load_test.py`) and an asynchronous event-driven video ingestion pipeline via Redpanda.
+
+```mermaid
+flowchart LR
+    subgraph Direct ["Direct gRPC Path"]
+        Client["client.py / load_test.py<br/>(Images/cat.jpg)"]
+    end
+
+    subgraph Streaming ["Optional Streaming Pipeline"]
+        Video["Video Feed<br/>(cat.mp4)"] --> Producer["producer.py"]
+        Producer -->|"Publish Frames<br/>(Port 9092)"| Broker[("Redpanda Broker<br/>(Kafka API)")]
+        Broker -->|"Consume Frames"| Consumer["consumer.py"]
+    end
+
+    subgraph Server ["Docker Container: ml-inference-server (Port 50052)"]
+        direction TB
+        gRPC["gRPC Server<br/>(inference_service/server.py)"] --> Model["TorchScript ResNet34<br/>(CPU / Optional CUDA)"]
+        Model --> Logs["logs/inference.log<br/>(Latency & FPS Metrics)"]
+    end
+
+    Client -->|"InferenceRequest<br/>(repeated bytes image)"| gRPC
+    Consumer -->|"InferenceRequest<br/>(repeated bytes image)"| gRPC
+    gRPC -->|"InferenceReply<br/>(repeated uint32 pred)"| Client
+    gRPC -->|"InferenceReply<br/>(repeated uint32 pred)"| Consumer
+
+```
 
 ## Project Structure
 
@@ -324,6 +361,14 @@ python -m grpc_tools.protoc --python_out=. --grpc_python_out=. inference.proto
 1. Update `inference.py` with new model
 2. Rebuild Docker image (if using Docker)
 3. Test with `load_test.py`
+
+## Roadmap (v2)
+
+Planned ML systems upgrades building on the `v1.0.0` baseline:
+
+- **ONNX Runtime backend (`onnxruntime`):** Export ResNet34 to ONNX for lower CPU latency and a slimmer CPU-only Docker image without heavy `torch` wheels.
+- **`torch.compile()` support:** Add an optional backend toggle alongside TorchScript for GPU/CUDA deployments.
+- **Dynamic request batching:** Micro-batch concurrent single-frame gRPC requests on the server before running model forward passes.
 
 ### Credits:
 
