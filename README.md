@@ -41,15 +41,12 @@ flowchart LR
 
     subgraph Server ["Docker Container: ml-inference-server (Port 50052)"]
         direction TB
-        gRPC["gRPC Server<br/>(inference_service/server.py)"] --> Model["TorchScript ResNet34<br/>(CPU / Optional CUDA)"]
+        gRPC["gRPC Server<br/>(inference_service/server.py)"] --> Model["InferenceBackend ABC<br/>(Default: TorchScript ResNet34)"]
         Model --> Logs["logs/inference.log<br/>(Latency & FPS Metrics)"]
     end
 
-    Client -->|"InferenceRequest<br/>(repeated bytes image)"| gRPC
-    Consumer -->|"InferenceRequest<br/>(repeated bytes image)"| gRPC
-    gRPC -->|"InferenceReply<br/>(repeated uint32 pred)"| Client
-    gRPC -->|"InferenceReply<br/>(repeated uint32 pred)"| Consumer
-
+    Client <-->|"InferenceRequest (bytes)<br/>InferenceReply (uint32)"| gRPC
+    Consumer <-->|"InferenceRequest (bytes)<br/>InferenceReply (uint32)"| gRPC
 ```
 
 ## Project Structure
