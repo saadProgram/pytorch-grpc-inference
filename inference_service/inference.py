@@ -57,7 +57,7 @@ class _BaseTorchResNetBackend(InferenceBackend):
         if not images:
             return []
         with self._torch.no_grad():
-            batch = self._torch.stack([self._preprocess(image) for image in images])
+            batch = self._torch.stack([self._preprocess(image.convert("RGB")) for image in images])
             batch = batch.to(self._device)
             logits = self.model(batch)
             return logits.argmax(dim=1).tolist()

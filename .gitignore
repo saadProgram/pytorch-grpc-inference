@@ -26,5 +26,6 @@ env/
 .DS_Store
 Thumbs.db
 
-# Test videos (large binary assets)
-streaming_simulator/video/
+# Test videos (large binary assets; keep bundled sample cat.mp4 tracked)
+streaming_simulator/video/*
+!streaming_simulator/video/cat.mp4
