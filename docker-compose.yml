@@ -1,0 +1,23 @@
+services:
+  torch:
+    build:
+      context: .
+      target: torch
+    ports:
+      - "50052:50052"
+    environment:
+      - INFERENCE_BACKEND=${INFERENCE_BACKEND:-torchscript}
+      - MAX_BATCH_SIZE=${MAX_BATCH_SIZE:-8}
+      - MAX_BATCH_DELAY_MS=${MAX_BATCH_DELAY_MS:-12}
+
+  onnx-slim:
+    build:
+      context: .
+      target: onnx-slim
+    ports:
+      - "50052:50052"
+    environment:
+      - INFERENCE_BACKEND=onnx
+      - ONNX_MODEL_PATH=/app/models/resnet34.onnx
+      - MAX_BATCH_SIZE=${MAX_BATCH_SIZE:-8}
+      - MAX_BATCH_DELAY_MS=${MAX_BATCH_DELAY_MS:-12}

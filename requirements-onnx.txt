@@ -1,0 +1,5 @@
+onnxruntime
+numpy
+grpcio>=1.85.4
+protobuf>=7.35.1
+pillow

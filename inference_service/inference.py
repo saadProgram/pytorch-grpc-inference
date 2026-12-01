@@ -146,8 +146,12 @@ _default_runner: Optional[InferenceBackend] = None
 
 
 def create_runner(backend: Optional[str] = None) -> InferenceBackend:
-    """Instantiate an inference backend selected via argument or INFERENCE_BACKEND."""
-    raw = backend if backend is not None else os.getenv("INFERENCE_BACKEND", DEFAULT_BACKEND)
+    """Instantiate an inference backend selected via argument, INFERENCE_BACKEND, or MODEL_BACKEND."""
+    raw = (
+        backend
+        if backend is not None
+        else (os.getenv("INFERENCE_BACKEND") or os.getenv("MODEL_BACKEND") or DEFAULT_BACKEND)
+    )
     selected = raw.strip().lower() or DEFAULT_BACKEND
     backend_cls = BACKENDS.get(selected)
     if backend_cls is None:
