@@ -130,7 +130,7 @@ python load_test.py Images/cat.jpg --requests 100 --concurrency 20
 
 ## Performance Benchmarks
 
-Measured inside Docker on CPU using the unmodified `load_test.py` (`100` requests, `concurrency=20`, `batch_size=1` image per request):
+Measured inside Docker (CPU-only) on an **8th Gen Intel Core i7 (4 cores / 8 threads, 16 GB RAM)** using `load_test.py` (`100` requests, `concurrency=20`, `batch_size=1` image per request):
 
 | Configuration | Success Rate | Total Time | Throughput (`req/s` = `images/sec`) | Avg Latency | Min Latency | Max Latency |
 |---|---:|---:|---:|---:|---:|---:|
